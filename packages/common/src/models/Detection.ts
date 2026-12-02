@@ -9,12 +9,14 @@ const BASE_SIZE = 32
 export class Detection extends ModelBase {
   private detectionThreshold!: number
   private unclipRatio!: number
+  private maxImageSize?: number
 
   static async create({
     models,
     onnxOptions = {},
     detectionThreshold = 0.3,
     unclipRatio = 1.5,
+    maxImageSize,
     ...restOptions
   }: ModelCreateOptions) {
     const detectionPath = models?.detectionPath || defaultModels?.detectionPath
@@ -23,6 +25,7 @@ export class Detection extends ModelBase {
     const instance = new Detection({ model, options: restOptions })
     instance.detectionThreshold = detectionThreshold
     instance.unclipRatio = unclipRatio
+    instance.maxImageSize = maxImageSize
     return instance
   }
 
@@ -34,9 +37,9 @@ export class Detection extends ModelBase {
 
     // Resize image to multiple of 32
     //   - image width and height must be a multiple of 32
-    //   - bigger image -> more accurate result, but takes longer time
-    // inputImage = await Image.resize(image, multipleOfBaseSize(image, { maxSize: 960 }))
-    const inputImage = await image.resize(multipleOfBaseSize(image))
+    //   - bigger image -> more accurate result, but takes longer time and more memory
+    //   - maxImageSize caps the longest side, no cap by default
+    const inputImage = await image.resize(multipleOfBaseSize(image, { maxSize: this.maxImageSize }))
     this.debugImage(inputImage, 'out1-multiple-of-base-size.jpg')
 
     // Covert image data to model data

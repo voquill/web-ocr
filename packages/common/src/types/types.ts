@@ -78,4 +78,5 @@ export interface ModelCreateOptions extends ModelBaseOptions {
   detectionThreshold?: number // Default: 0.3
   unclipRatio?: number // Default: 1.5
   recognitionThreshold?: number // Default: 0.5
+  maxImageSize?: number // Longest side in pixels the detection runs at, larger images are scaled down. Default: no limit
 }
