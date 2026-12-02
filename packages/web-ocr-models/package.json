@@ -1,0 +1,31 @@
+{
+  "name": "@voquill/web-ocr-models",
+  "version": "0.1.0",
+  "description": "PaddleOCR PP-OCRv4 detection and recognition models in ONNX format, with the character dictionary, for @voquill/web-ocr.",
+  "keywords": ["ocr", "paddleocr", "onnx", "models"],
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/voquill/web-ocr.git",
+    "directory": "packages/web-ocr-models"
+  },
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./assets/*": "./assets/*",
+    "./package.json": "./package.json"
+  },
+  "files": ["assets", "index.js", "index.d.ts"],
+  "scripts": {
+    "fetch": "node fetch.mjs",
+    "prepack": "node fetch.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
