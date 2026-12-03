@@ -40,6 +40,12 @@ for (const line of result.texts) {
 
 ONNX Runtime Web loads its own `.wasm` files at run time. Point `ort.env.wasm.wasmPaths` at wherever your build serves them.
 
+## Content-Security-Policy
+
+The package runs on a page whose `script-src` has `'wasm-unsafe-eval'` and no `'unsafe-eval'`. OpenCV.js is the only part that ever needed `'unsafe-eval'`: its Emscripten glue builds functions with `new Function(...)`, the first of them as the file loads. The build of this package rewrites those four places into closures (`opencv.mjs`) and ships the result as `build/vendor/opencv.cjs`, so `@techstark/opencv-js` is not a dependency. The build fails if a rewrite no longer applies or if anything that builds code from a string is left, and `npm test` checks that the rewritten file returns what the original returns, in a Node process that refuses code generation from strings.
+
+OpenCV.js carries its WebAssembly as a `data:` URI and fetches it, so allow `data:` in `connect-src`.
+
 ## Options
 
 | Option | Default | Meaning |
@@ -59,6 +65,7 @@ ONNX Runtime Web loads its own `.wasm` files at run time. Point `ort.env.wasm.wa
 - A dictionary URL that does not answer 2xx makes `Ocr.create` reject, instead of the error page being used as the dictionary.
 - `detectionThreshold`, `unclipRatio` and `recognitionThreshold` are options (upstream added them after 1.4.9). The default detection threshold is `0.3`; 1.4.9 used a fixed `0.03`. Pass `detectionThreshold: 0.03` to get the same output as 1.4.9.
 - `onnxruntime-web` is a peer dependency, and nothing is imported from `onnxruntime-common` directly.
+- OpenCV.js ships inside the package, rewritten so that it runs without `'unsafe-eval'` (since 0.1.1; see Content-Security-Policy above).
 
 ## Only pass images and URLs you trust
 
@@ -66,4 +73,4 @@ ONNX Runtime Web loads its own `.wasm` files at run time. Point `ort.env.wasm.wa
 
 ## License
 
-[MIT](./LICENSE). The models are separate and stay under PaddleOCR's Apache-2.0 license.
+[MIT](./LICENSE). `build/vendor/opencv.cjs` is OpenCV.js from [`@techstark/opencv-js`](https://www.npmjs.com/package/@techstark/opencv-js) 4.9.0-release.3 with the changes described above, under the Apache-2.0 license in `build/vendor/opencv.LICENSE`. The models are separate and stay under PaddleOCR's Apache-2.0 license.

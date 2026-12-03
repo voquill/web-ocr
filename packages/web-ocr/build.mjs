@@ -3,9 +3,10 @@
 // The two packages are copied into stage/ and compiled as one package, so the published
 // package has no dependency on @gutenye/ocr-common or @gutenye/ocr-browser.
 import { execFileSync } from 'node:child_process'
-import { copyFile, cp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { copyFile, cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { withoutCodeGeneration } from './opencv.mjs'
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 const stage = path.join(root, 'stage')
@@ -13,7 +14,12 @@ const build = path.join(root, 'build')
 const bin = (name) => path.join(root, 'node_modules', '.bin', name)
 
 // Specifiers that must not reach the published files
-const FORBIDDEN = ['@gutenye/', '#common/', 'onnxruntime-common']
+const FORBIDDEN = ['@gutenye/', '#common/', 'onnxruntime-common', '@techstark/']
+
+const OPENCV_SPECIFIER = '@techstark/opencv-js'
+const opencvPackage = path.join(root, 'node_modules', OPENCV_SPECIFIER)
+const vendor = path.join(build, 'vendor')
+const vendoredOpencv = path.join(vendor, 'opencv.cjs')
 
 await rm(stage, { recursive: true, force: true })
 await rm(build, { recursive: true, force: true })
@@ -32,8 +38,30 @@ for (const file of await listFiles(stage)) {
 execFileSync(bin('tsc'), ['--project', 'tsconfig.json'], { cwd: root, stdio: 'inherit' })
 execFileSync(bin('tsc-alias'), ['--project', 'tsconfig.json'], { cwd: root, stdio: 'inherit' })
 
+// OpenCV.js ships inside the package, rewritten so it runs without 'unsafe-eval' (see opencv.mjs).
+// It stays CommonJS, which is what bundlers were already given by @techstark/opencv-js.
+await mkdir(vendor, { recursive: true })
+const opencv = await readFile(path.join(opencvPackage, 'dist', 'opencv.js'), 'utf8')
+await writeFile(vendoredOpencv, withoutCodeGeneration(opencv))
+await copyFile(path.join(opencvPackage, 'LICENSE'), path.join(vendor, 'opencv.LICENSE'))
+
 for (const file of await listFiles(build)) {
-  if (file.endsWith('.map')) {
+  if (!file.endsWith('.js')) {
+    continue
+  }
+  const source = await readFile(file, 'utf8')
+  const relative = path.relative(path.dirname(file), vendoredOpencv).split(path.sep).join('/')
+  const replaced = source.replaceAll(
+    new RegExp(`(['"])${OPENCV_SPECIFIER}\\1`, 'g'),
+    `$1${relative.startsWith('.') ? relative : `./${relative}`}$1`,
+  )
+  if (replaced !== source) {
+    await writeFile(file, replaced)
+  }
+}
+
+for (const file of await listFiles(build)) {
+  if (file.endsWith('.map') || file.startsWith(vendor + path.sep)) {
     continue
   }
   const output = await readFile(file, 'utf8')
