@@ -41,8 +41,19 @@ execFileSync(bin('tsc-alias'), ['--project', 'tsconfig.json'], { cwd: root, stdi
 // OpenCV.js ships inside the package, rewritten so it runs without 'unsafe-eval' (see opencv.mjs).
 // It stays CommonJS, which is what bundlers were already given by @techstark/opencv-js.
 await mkdir(vendor, { recursive: true })
+const opencvManifest = JSON.parse(await readFile(path.join(opencvPackage, 'package.json'), 'utf8'))
+const opencvOrigin = { package: opencvManifest.name, version: opencvManifest.version, license: opencvManifest.license }
 const opencv = await readFile(path.join(opencvPackage, 'dist', 'opencv.js'), 'utf8')
-await writeFile(vendoredOpencv, withoutCodeGeneration(opencv))
+// Apache-2.0 asks that a changed file says it was changed
+const banner = [
+  `// OpenCV.js from ${opencvOrigin.package} ${opencvOrigin.version}, ${opencvOrigin.license} (opencv.LICENSE).`,
+  '// Changed by Voquill: the four places that built a function from a string are closures now,',
+  "// so the file runs without 'unsafe-eval'. The changes are in packages/web-ocr/opencv.mjs of",
+  '// https://github.com/voquill/web-ocr.',
+  '',
+].join('\n')
+await writeFile(vendoredOpencv, banner + withoutCodeGeneration(opencv))
+await writeFile(path.join(vendor, 'opencv.json'), `${JSON.stringify(opencvOrigin, null, 2)}\n`)
 await copyFile(path.join(opencvPackage, 'LICENSE'), path.join(vendor, 'opencv.LICENSE'))
 
 for (const file of await listFiles(build)) {

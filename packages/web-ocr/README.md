@@ -73,4 +73,4 @@ OpenCV.js carries its WebAssembly as a `data:` URI and fetches it, so allow `dat
 
 ## License
 
-[MIT](./LICENSE). `build/vendor/opencv.cjs` is OpenCV.js from [`@techstark/opencv-js`](https://www.npmjs.com/package/@techstark/opencv-js) 4.9.0-release.3 with the changes described above, under the Apache-2.0 license in `build/vendor/opencv.LICENSE`. The models are separate and stay under PaddleOCR's Apache-2.0 license.
+[MIT](./LICENSE). `build/vendor/opencv.cjs` is OpenCV.js from [`@techstark/opencv-js`](https://www.npmjs.com/package/@techstark/opencv-js) 4.9.0-release.3 with the changes described above, under the Apache-2.0 license in `build/vendor/opencv.LICENSE`; `build/vendor/opencv.json` names the version it was built from. The models are separate and stay under PaddleOCR's Apache-2.0 license.
